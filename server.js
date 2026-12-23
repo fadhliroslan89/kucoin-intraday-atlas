@@ -2,7 +2,7 @@
 const http=require('node:http');
 const fs=require('node:fs');
 const path=require('node:path');
-const {normalizeTicker,parseCandles,analyze,calculateGate}=require('./engine');
+const {normalizeTicker,parseCandles,analyze,calculateGate,calculateBreadthByPeriod,volumeConfirmation,dataQuality}=require('./engine');
 
 const PORT=Number(process.env.PORT || 3000);
 const API_BASE='https://api.kucoin.com';
@@ -17,7 +17,7 @@ async function getKuCoin(resource,attempt=0){
   const controller=new AbortController();
   const timer=setTimeout(()=>controller.abort(),9500);
   try {
-    const res=await fetch(API_BASE+resource,{signal:controller.signal,headers:{'Accept':'application/json','User-Agent':'IntradayAtlas/1.0'}});
+    const res=await fetch(API_BASE+resource,{signal:controller.signal,headers:{'Accept':'application/json','User-Agent':'IntradayAtlas/1.1'}});
     if(!res.ok) throw new Error('KuCoin HTTP '+res.status);
     const json=await res.json();
     if(json.code!=='200000')throw new Error('KuCoin API '+String(json.code));
@@ -70,7 +70,7 @@ async function scan(){
         state.coins.set(t.symbol,analyze(state.prices.get(t.symbol)||t,bars1h,bars4h));
       } catch(e) {
         const old=state.coins.get(t.symbol);
-        if(old)state.coins.set(t.symbol,{...old,dataReady:false,status:'AVOID',reason:'Kline gagal: '+e.message,score:0});
+        if(old)state.coins.set(t.symbol,{...old,dataReady:false,status:'AVOID',scanError:true,reason:'Kline gagal: '+e.message,score:0});
         state.lastError=`${t.symbol}: ${e.message}`;
       }
       state.scanDone++;
@@ -83,16 +83,26 @@ async function scan(){
 function snapshot(){
   const serverNow=now();
   const gate=calculateGate(state.tickers,state.coins,state.tickerAt,serverNow);
-  const top=state.tickers.filter(t=>t.volume24>=5_000_000).sort((a,b)=>b.volume24-a.volume24).slice(0,MAX_CANDLE_COINS);
-  // Show top-30 only; no false LIVE candle metrics before analysis is ready.
+  const breadth=calculateBreadthByPeriod(state.tickers,state.coins,state.tickerAt,serverNow);
+  const top=state.tickers.filter(t=>t.volume24>=5_000_000)
+    .sort((a,b)=>b.volume24-a.volume24).slice(0,MAX_CANDLE_COINS);
   const coins=top.map(t=>{
     const a=state.coins.get(t.symbol);
-    const recent=a && a.updatedAt && serverNow-a.updatedAt<=30*60*1000;
-    const joined=recent?{...a,...t}:{...t,dataReady:false,score:0,status:'WAIT',reason:'Candle menunggu imbasan',momentum1h:null,momentum4h:null,rsi1h:null,trend1h:null,trend4h:null};
-    return {...joined,status:joined.status==='WATCH' && gate.status==='NO TRADE'?'WATCH':joined.status};
+    const quality=dataQuality(t,a,state.tickerAt,serverNow);
+    const ready=quality.status==='READY';
+    const joined=ready?{...a,...t}:{...t,dataReady:false,score:0,status:'WAIT',reason:quality.label,
+      momentum1h:null,momentum4h:null,rsi1h:null,rvol1h:null,trend1h:null,trend4h:null};
+    const confirmation=volumeConfirmation(joined,quality.status);
+    return {...joined,quality,volumeConfirmation:confirmation,
+      status:ready?joined.status:'WAIT'};
   });
   const reviewed=coins.filter(c=>c.status==='WATCH').length;
-  return {app:'KuCoin Intraday Atlas',version:'1.0.0',serverNow,tickerAt:state.tickerAt,lastScanAt:state.lastScanAt,stale:!state.tickerAt||serverNow-state.tickerAt>180000,scanning:state.scanning,scanDone:state.scanDone,scanTotal:state.scanTotal,allSpotUSDT:state.tickers.length,selected:coins.length,gate,reviewed,lastError:state.lastError,coins};
+  return {app:'KuCoin Intraday Atlas',version:'1.1.0',serverNow,tickerAt:state.tickerAt,
+    lastScanAt:state.lastScanAt,stale:!state.tickerAt||serverNow-state.tickerAt>180000,
+    scanning:state.scanning,scanDone:state.scanDone,scanTotal:state.scanTotal,
+    allSpotUSDT:state.tickers.length,selected:coins.length,gate,breadth,
+    dataReady:coins.filter(c=>c.quality.status==='READY').length,
+    reviewed,lastError:state.lastError,coins};
 }
 
 function sendJson(res,data,status=200){
@@ -121,7 +131,22 @@ const server=http.createServer((req,res)=>{
     const coin=state.coins.get(s)||state.prices.get(s);
     if(!coin)return sendJson(res,{error:'Coin not analyzed'},404);
     const candle=state.candles.get(s);
-    return sendJson(res,{...coin,gate:calculateGate(state.tickers,state.coins,state.tickerAt),candles1h:candle?.one?.slice(-60)||[],candles4h:candle?.four?.slice(-60)||[]});
+    const quality=dataQuality(state.prices.get(s),state.coins.get(s),state.tickerAt,now());
+    return sendJson(res,{...coin,dataReady:quality.status==='READY',quality,
+      volumeConfirmation:volumeConfirmation(coin,quality.status),
+      status:quality.status==='READY'?coin.status:'WAIT',
+      gate:calculateGate(state.tickers,state.coins,state.tickerAt),
+      candles1h:quality.status==='READY'?candle?.one?.slice(-60)||[]:[],
+      candles4h:quality.status==='READY'?candle?.four?.slice(-60)||[]:[]});
+  }
+  if(url.pathname==='/api/quotes'){
+    const symbols=(url.searchParams.get('symbols')||'').split(',').filter(Boolean);
+    if(symbols.length===0 || symbols.length>30 || !symbols.every(symbolAllowed))
+      return sendJson(res,{error:'Invalid symbols (1–30 USDT pairs)'},400);
+    const timestamp=now(),stale=!state.tickerAt||timestamp-state.tickerAt>180_000;
+    return sendJson(res,{serverNow:timestamp,tickerAt:state.tickerAt,stale,
+      quotes:symbols.map(symbol=>state.prices.get(symbol)).filter(Boolean)
+        .map(t=>({symbol:t.symbol,price:t.price,bid:t.bid,ask:t.ask}))});
   }
   return staticFile(res,url.pathname);
 });

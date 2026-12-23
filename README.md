@@ -1,4 +1,4 @@
-# KUCOIN INTRADAY ATLAS v1.0
+# KUCOIN INTRADAY ATLAS v1.1
 
 **Website baharu** untuk kajian momentum & volume KuCoin Spot USDT, diinspirasikan dari segi **paparan bubble** oleh https://cryptobubbles.net/en . Bukan salinan kod atau API Crypto Bubbles.
 
@@ -48,3 +48,18 @@
 
 ## Keselamatan
 Tiada kod trading automatik. Market gate tidak mencegah kerugian sebenar pada akaun exchange kerana tiada akses akaun. Kecairan, spread dan candle boleh berubah pantas. Penggunaan adalah untuk penyelidikan/paper trading sahaja.
+
+## Upgrade v1.1 — Data Quality + Intraday PaperLab
+- Market Breadth di panel utama mengikut pemilih bubble `1H`, `4H`, `24H`.
+  - 24H menggunakan rolling 24 jam `changeRate` KuCoin bagi coin cair dalam sampel.
+  - 1H/4H hanya menggunakan pergerakan candle lengkap bagi coin yang telah dianalisis.
+  - Jika kurang 70% sampel / kurang 10 coin (1H/4H), atau ticker lapuk, dipaparkan `—` dan `BELUM CUKUP` bukannya 0% yang mengelirukan.
+  - **Risk Gate masih menggunakan breadth rolling 24H dan keadaan BTC 4H seperti versi 1.0**; menukar paparan tidak melonggarkan gate.
+- Data Quality: `READY`, `PENDING`, `INSUFFICIENT`, `STALE`, `MISSING`, `ERROR` berdasarkan pengesahan ticker, bid/ask, jumlah sejarah, masa kemas kini, dan data indikator. `WATCH` disekat untuk data yang belum READY.
+- Volume Confirmation: `CONFIRMED` apabila RVOL 1H >= 1.2x dan trend/momentum 1H/4H positif; selainnya `MIXED`, `WEAK`, atau `DATA`. **Tidak bermaksud peluang untung / arahan beli.**
+- Paper Journal: tempoh 0–4H / 4–24H / >24H, rekod harga min/max **yang sempat diambil daripada API semasa aplikasi aktif**, dan excursion negatif berbanding harga entry. Ini bukan high/low penuh pasaran, dan tidak menjalankan stop-loss automatik.
+- API `/api/quotes?symbols=BTC-USDT,ETH-USDT` menyediakan harga awam bagi paling banyak 30 coin yang disebut secara khusus untuk paparan journal. Fail jawapan tidak mengandungi rahsia atau maklumat akaun.
+- Journal `localStorage` menggunakan kunci `intradayAtlasPaperJournalV1` yang sama. Import/export JSON schema 1 dikekalkan untuk keserasian v1.0. Sebelum deploy, eksport JSON sebagai backup; jangan padam browser data.
+- Bina & uji dengan `npm test` (Node.js >=20). Fail `public/index.html`, `public/app.js`, `public/styles.css`, `engine.js` dan `server.js` perlu dikemas kini serentak.
+
+**Ujian yang lulus hanyalah ujian fungsi kod dan simulasi paparan.** Sambungan kuCoin/Render LIVE, prestasi pasaran dan kebolehuntungan strategi tidak dijamin oleh ujian ini. Aplikasi ini PAPER ONLY.

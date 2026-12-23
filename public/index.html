@@ -2,7 +2,7 @@
 <meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
 <meta name="theme-color" content="#07121c"/><meta name="description" content="KuCoin Intraday Atlas — bubble map momentum dan volume KuCoin Spot USDT, Market Risk Gate dan jurnal paper trading."/>
 <link rel="icon" href="/icon.svg" type="image/svg+xml"/><link rel="manifest" href="/manifest.webmanifest"/><link rel="stylesheet" href="/styles.css"/>
-<title>KuCoin Intraday Atlas · Bubbles & Market Pulse</title></head><body>
+<title>KuCoin Intraday Atlas v1.1 · Bubbles & Market Pulse</title></head><body>
 <div id="app">
   <header class="topbar">
     <div class="brand"><div class="brandmark">◎</div><div><div class="brandname">INTRADAY<span>ATLAS</span></div><div class="brandcaption">KUCOIN SPOT / MARKET INTELLIGENCE</div></div></div>
@@ -14,8 +14,14 @@
     <section class="metrics" aria-label="Market pulse">
       <div class="metric"><span>PAIR SPOT USDT</span><strong id="metricPairs">—</strong><small>Ticker KuCoin dikenal pasti</small></div>
       <div class="metric"><span>COIN DITELITI</span><strong id="metricScanned">—</strong><small>Maksimum 30 coin cair</small></div>
-      <div class="metric"><span>MARKET BREADTH</span><strong id="metricBreadth">—</strong><small>Coin cair 24h positif</small></div>
+      <div class="metric"><span>MARKET BREADTH</span><strong id="metricBreadth">—</strong><small id="breadthCaption">Mengikut timeframe bubble · menunggu data</small></div>
       <div class="metric"><span>CALON WATCH</span><strong id="metricWatch">—</strong><small>Bukan signal BUY</small></div>
+    </section>
+    <section class="quality-ribbon" aria-label="Kesihatan data & pengesahan volume">
+      <div><span>DATA QUALITY</span><strong id="qualityCount">—</strong><small>Coin dengan data candle lengkap</small></div>
+      <div><span>BREADTH SAMPLE</span><strong id="breadthCoverage">—</strong><small>Coverage timeframe dipilih</small></div>
+      <div><span>VOLUME CONFIRMATION</span><strong id="volumeConfirmed">—</strong><small>RVOL ≥1.2× + trend 1H/4H selari</small></div>
+      <div><span>RISIKO DATA</span><strong id="qualityAlert">MENUNGGU</strong><small>Data yang belum sah bukan signal</small></div>
     </section>
     <div class="column-layout">
       <section class="panel bubbles-panel" id="bubblesPanel"><div class="panel-top"><div><div class="eyebrow">01 / MARKET UNIVERSE</div><h2>Momentum Bubbles <span class="tiny-flag">LIVE SNAPSHOT</span></h2><p>Hijau naik, merah turun. Saiz bubble boleh ikut volume atau perubahan harga.</p></div><div class="bubble-controls"><div class="segmented" role="group" aria-label="Timeframe momentum"><button data-period="1h">1H</button><button data-period="4h">4H</button><button data-period="24h" class="active">24H</button></div><div class="segmented" role="group" aria-label="Bubble size"><button data-size="volume" class="active">Volume</button><button data-size="momentum">Momentum</button></div></div></div>
@@ -25,11 +31,12 @@
     </div>
     <section class="panel scanner-panel"><div class="panel-top"><div><div class="eyebrow">03 / INTRADAY SHORTLIST</div><h2>Liquidity & Trend Scanner</h2><p>Ranking awal. REVIEW/WATCH bukan arahan membeli, skor bukan kebarangkalian untung.</p></div><div class="filter-row"><label>Vol min 24j <select id="volumeFilter"><option value="5000000">$5 juta</option><option value="10000000" selected>$10 juta</option><option value="25000000">$25 juta</option><option value="50000000">$50 juta</option></select></label><label>Skor min <select id="scoreFilter"><option value="0">Semua</option><option value="50">50+</option><option value="70" selected>70+</option><option value="80">80+</option></select></label></div></div>
     <div id="scanState" class="scan-state">Menunggu data pasaran…</div>
-    <div class="table-scroller"><table><thead><tr><th>COIN</th><th>24H</th><th>1H</th><th>4H</th><th>VOLUME 24H</th><th>SPREAD</th><th>RVOL 1H</th><th>SKOR</th><th>STATUS</th></tr></thead><tbody id="coinRows"><tr><td colspan="9" class="table-empty">Memuatkan senarai…</td></tr></tbody></table></div></section>
-    <section class="panel journal-panel"><div class="panel-top"><div><div class="eyebrow">04 / RESEARCH LAB</div><h2>Paper Trading Journal</h2><p>Rekod posisi percubaan, tempoh hold dan keputusan sebenar. Data disimpan di browser ini sahaja.</p></div><div class="tools"><button id="exportBtn" class="soft-btn">↓ Eksport JSON</button><label class="soft-btn import-btn">↑ Import JSON<input type="file" id="importInput" accept="application/json,.json" hidden/></label></div></div>
+    <div class="table-scroller"><table><thead><tr><th>COIN</th><th>24H</th><th>1H</th><th>4H</th><th>VOLUME 24H</th><th>SPREAD</th><th>RVOL 1H</th><th>VOL CONFIRM</th><th>QUALITY</th><th>SKOR</th><th>STATUS</th></tr></thead><tbody id="coinRows"><tr><td colspan="11" class="table-empty">Memuatkan senarai…</td></tr></tbody></table></div></section>
+    <section class="panel journal-panel"><div class="panel-top"><div><div class="eyebrow">04 / RESEARCH LAB</div><h2>Paper Trading Journal</h2><p>Rekod posisi PAPER untuk 4–24 jam, termasuk harga paling rendah/tinggi yang sempat disampel. Data disimpan di browser ini sahaja.</p></div><div class="tools"><button id="exportBtn" class="soft-btn">↓ Eksport JSON</button><label class="soft-btn import-btn">↑ Import JSON<input type="file" id="importInput" accept="application/json,.json" hidden/></label></div></div>
     <div class="journal-metrics"><div><span>OPEN (PAPER)</span><strong id="journalOpen">0</strong></div><div><span>WIN RATE TUTUP</span><strong id="journalWin">—</strong></div><div><span>NET P&L</span><strong id="journalPnl">0.00 USDT</strong></div><div><span>MELEBIHI 24J</span><strong id="journalOver">0</strong></div></div>
-    <div class="table-scroller"><table><thead><tr><th>COIN / ENTRY</th><th>MASA</th><th>MODAL</th><th>HARGA SEMASA</th><th>PNL</th><th>STATUS</th><th>TINDAKAN</th></tr></thead><tbody id="journalRows"><tr><td colspan="7" class="table-empty">Tiada paper trade. Pilih coin dan tekan + Paper Entry.</td></tr></tbody></table></div></section>
-    <footer><span>INTRADAY ATLAS V1.0 · KUCOIN SPOT · PAPER ONLY</span><span>Tiada auto-order · Tiada jaminan keuntungan · Data boleh lewat</span></footer>
+    <p class="journal-explainer">Bacaan min/max dikumpul hanya semasa browser menerima kemas kini. Ia <strong>bukan</strong> high/low sebenar seluruh tempoh. Harga & P&amp;L tertakluk pada data segar; tiada exit automatik.</p>
+    <div class="table-scroller"><table><thead><tr><th>COIN / ENTRY</th><th>MASA</th><th>MODAL</th><th>HARGA SEMASA</th><th>PNL</th><th>LOW / HIGH SAMPEL</th><th>HOLD</th><th>STATUS</th><th>TINDAKAN</th></tr></thead><tbody id="journalRows"><tr><td colspan="9" class="table-empty">Tiada paper trade. Pilih coin dan tekan + Paper Entry.</td></tr></tbody></table></div></section>
+    <footer><span>INTRADAY ATLAS V1.1 · KUCOIN SPOT · PAPER ONLY</span><span>Tiada auto-order · Tiada jaminan keuntungan · Data boleh lewat</span></footer>
   </main>
 </div>
 <dialog id="entryDialog"><form method="dialog" id="entryForm" class="dialog-body"><div class="dialog-head"><div><span class="eyebrow">PAPER POSITION ONLY</span><h3>Rekod Entry Intraday</h3></div><button class="close-btn" type="button" id="closeDialog" aria-label="Tutup">✕</button></div><p id="entryCoinLabel">COIN</p><label>Harga entry (USDT)<input type="number" id="entryPrice" step="any" min="0.00000001" required/></label><label>Modal percubaan (USDT)<input type="number" id="entryCapital" step="0.01" min="1" value="100" required/></label><label>Catatan strategi<textarea id="entryNotes" rows="3" placeholder="Sebab entry, trend, risiko..." maxlength="500"></textarea></label><p class="small-note">Fee simulasi 0.1% sehala. P&L dipaparkan selepas anggaran fee, tidak termasuk slippage. Tiada order dihantar ke KuCoin.</p><div class="dialog-actions"><button type="button" id="cancelEntry" class="soft-btn">Batal</button><button type="submit" class="main-btn">Simpan PAPER</button></div></form></dialog>

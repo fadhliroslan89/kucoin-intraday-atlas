@@ -1,4 +1,4 @@
-KUCOIN INTRADAY ATLAS v1.0
+KUCOIN INTRADAY ATLAS v1.1
 ==========================
 Website baru, tidak mengubah KuCoin Radar lama.
 
@@ -25,3 +25,8 @@ PENTING
 - NO TRADE jika data/market tidak cukup selamat untuk kajian.
 - Render Free boleh tidur. Tidak sentiasa aktif 24 jam.
 - Sebelum trade sebenar, buat pengujian backtest dan paper trading.
+
+UPGRADE v1.1: Market Breadth ikut bubble 1H/4H/24H, Data Quality, Volume Confirmation, Paper Trade 4-24H.
+Sebelum upload, EXPORT JSON journal dari website sedia ada (browser lama).
+Upload kandungan folder ini ke repository kucoin-intraday-atlas, bukan signals.
+Selepas Render LIVE, refresh laman dan semak /api/health serta /api/overview.

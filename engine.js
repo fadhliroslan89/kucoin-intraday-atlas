@@ -81,6 +81,53 @@ function analyze(ticker, candles1h, candles4h, nowMs=Date.now()) {
   return {...ticker,dataReady:true,score:Math.round(score),status:potentiallyGood?'WATCH':(score>=55?'MONITOR':'AVOID'),reason:!fresh1h||!fresh4h?'Data candle lapuk':!liquid?'Kecairan/spread tidak lulus':ticker.change24>=12?'Kenaikan 24h terlalu tinggi — risiko chase':!trend4h?'Trend 4H lemah':!trend1h?'Trend 1H lemah':rvol1h===null||rvol1h<1.2?'Volume relatif 1H belum meningkat':potentiallyGood?'Calon untuk kajian (BUKAN signal beli)':'Belum lengkap syarat',momentum1h:round(momentum1h),momentum4h:round(momentum4h),rsi1h:round(rsi1h,1),rvol1h:round(rvol1h,2),trend1h,trend4h,updatedAt:nowMs};
 }
 
+// Breadth uses the same liquid basket for all periods. For 1H/4H, only
+// analyzed, fresh, closed-candle data counts. Null means INSUFFICIENT, never 0%.
+function calculateBreadthByPeriod(tickers, coinsBySymbol, tickerAt, now=Date.now()) {
+  const basket=tickers.filter(t=>t.volume24>=5_000_000 && t.spread!==null && t.spread<=0.35)
+    .sort((a,b)=>b.volume24-a.volume24).slice(0,20);
+  const staleTicker=!tickerAt || now-tickerAt>180_000;
+  const result={};
+  for(const period of ['1h','4h','24h']){
+    const field=period==='24h'?'change24':period==='1h'?'momentum1h':'momentum4h';
+    const observations=basket.map(t=>period==='24h'?t:coinsBySymbol.get(t.symbol))
+      .filter(c=>{
+        if(staleTicker) return false;
+        if(period==='24h') return Number.isFinite(c[field]);
+        return c?.dataReady===true && c.updatedAt && now-c.updatedAt<=30*60_000 && Number.isFinite(c[field]);
+      });
+    const count=observations.length;
+    const minimum=period==='24h'?15:Math.max(10,Math.ceil(basket.length*0.7));
+    const ready=basket.length>=15 && count>=minimum;
+    const positive=observations.filter(c=>c[field]>0).length;
+    result[period]={period,percent:ready?round(positive/count*100,0):null,positive,
+      sample:count,total:basket.length,required:minimum,quality:ready?'READY':staleTicker?'STALE':'INSUFFICIENT',
+      label:period==='24h'?'Rolling 24H':'Candle '+period.toUpperCase()+' ditutup'};
+  }
+  return result;
+}
+
+function volumeConfirmation(coin, quality='READY'){
+  if(quality!=='READY' || !Number.isFinite(coin?.rvol1h))return {status:'DATA',label:'Data volume belum lengkap'};
+  const aligned=coin.trend1h===true && coin.trend4h===true && coin.momentum1h>0 && coin.momentum4h>0;
+  if(coin.rvol1h>=1.2 && aligned) return {status:'CONFIRMED',label:'RVOL dan trend selari (bukan isyarat BUY)'};
+  if(coin.rvol1h>=1.2) return {status:'MIXED',label:'Volume naik tetapi arah trend tidak selari'};
+  return {status:'WEAK',label:'RVOL di bawah 1.20×'};
+}
+
+function dataQuality(ticker, analyzed, tickerAt, now=Date.now()){
+  if(!tickerAt || now-tickerAt>180_000)return {status:'STALE',label:'Ticker KuCoin sudah lapuk'};
+  if(!ticker || !Number.isFinite(ticker.price) || !Number.isFinite(ticker.volume24)) return {status:'MISSING',label:'Ticker tidak lengkap'};
+  if(ticker.spread===null)return {status:'MISSING',label:'Bid/ask tidak sah'};
+  if(!analyzed)return {status:'PENDING',label:'Coin belum dianalisis dengan candle'};
+  if(!analyzed.dataReady)return {status:analyzed.scanError?'ERROR':'INSUFFICIENT',label:analyzed.reason||'Sejarah candle tidak mencukupi'};
+  if(!analyzed.updatedAt || now-analyzed.updatedAt>30*60_000)return {status:'STALE',label:'Analisis candle lapuk'};
+  if(!Number.isFinite(analyzed.momentum1h)||!Number.isFinite(analyzed.momentum4h)||!Number.isFinite(analyzed.rvol1h))
+    return {status:'MISSING',label:'Indikator analisis tidak lengkap'};
+  if(analyzed.reason==='Data candle lapuk')return {status:'STALE',label:'Candle 1H/4H lapuk'};
+  return {status:'READY',label:'Ticker dan candle memadai'};
+}
+
 function calculateGate(tickers, coinsBySymbol, lastTickerAt, now=Date.now()) {
   const stale=!lastTickerAt || now-lastTickerAt>180_000;
   const sorted = tickers.filter(t=>t.volume24>=5_000_000 && t.spread!==null).sort((a,b)=>b.volume24-a.volume24).slice(0,20);
@@ -97,4 +144,4 @@ function calculateGate(tickers, coinsBySymbol, lastTickerAt, now=Date.now()) {
   if(breadth!==null && breadth<0.4)reasons.push('Majoriti coin cair dalam tekanan jualan');
   return {status:reasons.length?'NO TRADE':'PAPER REVIEW',reasons:reasons.length?reasons:['Data pasaran memadai; analisis untuk PAPER sahaja'],breadth:breadth===null?null:round(breadth*100,0),breadthSample:sorted.length,btc24:btc?.change24??null,btc4h:btcTrend?.momentum4h??null,verifiedAt:now};
 }
-module.exports={normalizeTicker,parseCandles,ema,rsi,analyze,calculateGate,round};
+module.exports={normalizeTicker,parseCandles,ema,rsi,analyze,calculateGate,calculateBreadthByPeriod,volumeConfirmation,dataQuality,round};

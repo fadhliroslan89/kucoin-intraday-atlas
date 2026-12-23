@@ -2,3 +2,17 @@
 @media (max-width:980px){.container{padding:0 15px}.topbar{padding:0 15px}.column-layout{grid-template-columns:1fr}.detail-panel{min-height:360px}.coin-placeholder{padding:35px}.masthead{padding:28px 0 22px}.bubble-frame{height:430px}.metrics{grid-template-columns:repeat(2,1fr)}.bubble-footer{flex-wrap:wrap}.source{display:none}.riskmeta{display:none}}@media (max-width:620px){.topbar{height:68px}.brandname{font-size:15px}.brandcaption{font-size:7px;letter-spacing:1.7px}.brandmark{height:35px;width:35px}.sync{font-size:10px}.header-right{gap:10px}.masthead{align-items:flex-start}.hero-flag{display:none}h1{font-size:39px;letter-spacing:-1.6px}.lead{font-size:12px}.metric{padding:14px}.metric strong{font-size:24px}.riskbar{padding:12px}.panel-top{padding:18px 15px;align-items:flex-start;flex-wrap:wrap}h2{font-size:20px}.bubble-frame{height:360px}.bubble-note{font-size:9px;gap:9px;padding:8px}.bubble-footer{padding:12px;font-size:9px}.filter-row{width:100%}.journal-metrics{grid-template-columns:repeat(2,1fr);padding:0 12px 14px}.coin-inside{padding:0 15px 18px}.scan-state{padding:11px 14px}footer{flex-direction:column;font-size:9px}.coin-data{gap:8px}}
 
 .bubble-controls{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end}@media (max-width:620px){.bubble-controls{justify-content:flex-start}}
+
+/* Intraday Atlas v1.1 — coverage, data quality and paper-hold diagnostics */
+.quality-ribbon{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 20px}
+.quality-ribbon>div{border:1px solid #214254;background:#0c2632;border-radius:12px;padding:15px;min-width:0;display:flex;flex-direction:column;gap:6px}
+.quality-ribbon span{color:#95b6c5;letter-spacing:.08em;font-size:10px;font-weight:800}
+.quality-ribbon strong{color:#dffdf5;font-size:22px}.quality-ribbon small{color:#8baab8;font-size:11px}
+.data-chip{border-radius:6px;padding:5px 7px;font-size:10px;font-weight:800;letter-spacing:.035em;background:#24404d;color:#acc9d6;white-space:nowrap}
+.data-chip.READY,.data-chip.CONFIRMED{background:#123f37;color:#47e9bf}
+.data-chip.INSUFFICIENT,.data-chip.PENDING,.data-chip.MIXED{background:#493b23;color:#f7cb78}
+.data-chip.ERROR,.data-chip.STALE,.data-chip.MISSING,.data-chip.WEAK{background:#4b2834;color:#ff9ba9}
+.detail-quality{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:14px 0}.detail-quality small{color:#9fc1ce;flex-basis:100%;line-height:1.5}
+.journal-explainer{padding:0 20px 12px;color:#91afbe;font-size:12px;line-height:1.6}
+.journal-panel table th,.journal-panel table td{white-space:nowrap}
+@media(max-width:850px){.quality-ribbon{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.quality-ribbon>div{padding:12px}.quality-ribbon strong{font-size:19px}}
