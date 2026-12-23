@@ -1,0 +1,9 @@
+{
+  "name": "kucoin-intraday-atlas",
+  "version": "1.0.0",
+  "private": true,
+  "description": "KuCoin Spot USDT intraday bubble visualization and paper journal, standalone from scalping radar",
+  "engines": {"node": ">=20"},
+  "scripts": {"start": "node server.js", "test": "node --test tests/*.test.js"},
+  "license": "UNLICENSED"
+}

@@ -1,0 +1,27 @@
+KUCOIN INTRADAY ATLAS v1.0
+==========================
+Website baru, tidak mengubah KuCoin Radar lama.
+
+BUKA DI MACBOOK
+1) Extract ZIP.
+2) Install Node.js 20+ jika belum ada.
+3) Buka Terminal di folder kucoin_intraday_atlas_v1.
+4) Taip: npm start
+5) Buka: http://localhost:3000
+
+HOSTING (GITHUB + RENDER)
+1) Cipta repository GitHub BARU, contoh kucoin-intraday-atlas.
+2) Upload kandungan folder ini ke root repository baru.
+3) Render > New Web Service > repo baru > Node.
+4) Build: npm install
+5) Start: npm start
+6) Buka domain BARU yang Render sediakan.
+
+PENTING
+- Paparan bubble: 1H / 4H / 24H, saiz volume atau momentum.
+- Data KuCoin public API, bukan scraping Crypto Bubbles.
+- Paper Trading Journal tersimpan di browser peranti sahaja.
+- Tiada signal BUY, Telegram order atau auto-trade.
+- NO TRADE jika data/market tidak cukup selamat untuk kajian.
+- Render Free boleh tidur. Tidak sentiasa aktif 24 jam.
+- Sebelum trade sebenar, buat pengujian backtest dan paper trading.
